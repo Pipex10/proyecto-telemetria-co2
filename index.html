@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telemetría IoT y Teoría de la Información (M0–M4)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.9rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    button, input, select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.9rem;
+    }
+    button {
+      cursor: pointer;
+      background: #0284c7;
+      border-color: #0284c7;
+      font-weight: 600;
+    }
+    button:hover { background: #0369a1; }
+    button.secondary {
+      background: var(--panel);
+      border-color: var(--border);
+    }
+    button.secondary:hover { background: #273549; }
+
+    main {
+      max-width: 1280px;
+      margin: 1.25rem auto;
+      padding: 0 1.25rem 2.5rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1.25rem;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+    }
+    .card h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.65rem;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); }
+    .kpi .val { font-size: 1.1rem; font-weight: 700; margin-top: 0.15rem; font-variant-numeric: tabular-nums; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.55rem;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+    th { background: var(--panel-2); color: var(--muted); font-weight: 600; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .bad { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .scroll-x { overflow-x: auto; max-height: 320px; overflow-y: auto; }
+    pre {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      overflow-x: auto;
+      margin: 0.5rem 0 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Propuesta 1 · Telemetría IoT de CO₂ (Laboratorio)</h1>
+      <p>Entropía de Shannon, Información Mutua y Codificación M0–M4 (Trama 16 bits, CRC-8 y Hamming 7,4)</p>
+    </div>
+    <div class="controls">
+      <label for="seedInput">Semilla:</label>
+      <input id="seedInput" type="number" value="202601" style="width: 105px;" />
+      <label for="countInput">Muestras:</label>
+      <input id="countInput" type="number" value="240" min="200" max="2000" style="width: 85px;" />
+      <button id="btnSimular">Recalcular</button>
+      <button id="btnCsv" class="secondary">Descargar CSV</button>
+      <button id="btnJson" class="secondary">Descargar JSON</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. Medidas de Teoría de la Información (X = estado CO₂, Y = alarma)</h2>
+      <div id="kpiBox" class="kpis"></div>
+      <p id="chainCheck" class="mono" style="margin-top:0.75rem; color: var(--muted);"></p>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>2. Conteos y Probabilidades Conjuntas P(X, Y)</h2>
+        <div id="jointTableBox"></div>
+      </section>
+
+      <section class="card">
+        <h2>3. Sobrecarga y Tasa Efectiva (M0–M4)</h2>
+        <div id="modalitiesTableBox"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>4. Laboratorio Interactivo de Trama (16 bits) e Inyección de Errores</h2>
+      <div class="controls" style="margin-bottom: 0.75rem;">
+        <label for="registroSelect">Registro base:</label>
+        <select id="registroSelect"></select>
+
+        <label for="errorPreset">Escenario de error:</label>
+        <select id="errorPreset">
+          <option value="none">Sin error (0 bits)</option>
+          <option value="single_x">Error aislado en estado X (bit 0)</option>
+          <option value="single_mid">Error aislado en payload (bit 7)</option>
+          <option value="double">Error doble (bits 0 y 1)</option>
+          <option value="burst">Ráfaga de 4 bits (bits 0, 1, 2, 3)</option>
+        </select>
+
+        <label for="customPos">Posiciones extra (0-based, ej. 2,9):</label>
+        <input id="customPos" type="text" placeholder="opcional" style="width: 120px;" />
+      </div>
+      <div id="frameLabBox"></div>
+    </section>
+
+    <section class="card">
+      <h2>5. Muestra de Registros Generados (primeros 25 de N)</h2>
+      <div id="sampleTableBox" class="scroll-x"></div>
+    </section>
+    
+    <section class="card">
+      <h2>6. Experimento por Lotes (M0–M4) y Gráfica de Recuperación Exacta</h2>
+      <div class="controls" style="margin-bottom: 0.75rem;">
+        <label for="escenarioSelect">Escenario:</label>
+        <select id="escenarioSelect">
+          <option value="aislado">Error aislado (1 bit)</option>
+          <option value="doble">Error doble (2 bits)</option>
+          <option value="rafaga">Ráfaga (4 bits contiguos)</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div id="batchTableBox"></div>
+        <div id="batchChartBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
